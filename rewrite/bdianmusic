@@ -1,6 +1,6 @@
 //波点音乐
 
-hostname = us.l.qq.com,bd-api.kuwo.cn,
+hostname = us.l.qq.com,bd-api.kuwo.cn
 
 ^http:\/\/log\.kuwo\.cn\/music\.yl\?encv=1 url reject-dict
 ^https:\/\/bd-api\.kuwo\.cn\/api\/(service\/banner\/positions|advert\/free\/config|service\/global\/config\/vipEnter|pay\/vip\/lowPriceText|advert\/earning\/app\/config|service\/collect|service\/conf\/all) url reject-dict
