@@ -559,6 +559,65 @@ function anytls(body) {
     return out.join(", ");
 }
 
+function hysteria2(body) {
+    var uri = parse_uri(body);
+    if (!uri.has_at) return "";
+
+    var pass = decode_uri(uri.user || "").replace(/[\r\n,]/g, "");
+    var hp = split_addr(uri.addr_raw);
+    var host_clean = String(hp.host || "").trim().replace(/^\[|\]$/g, "");
+    var port_clean = String(hp.port || "443").replace(/\/+$/, "").trim();
+    if (!/^\d+$/.test(port_clean)) port_clean = "443";
+
+    var addr = join_addr(host_clean, port_clean);
+    if (!addr || !pass) return "";
+
+    var args = uri.args;
+    var tag = String(uri.name || addr).replace(/[\r\n,]/g, " ").trim() || addr;
+    var sni = String(args.sni || args.peer || args.host || host_clean).trim().replace(/[\r\n,]/g, "");
+    
+    var has_pin = Boolean(args.pinsha256 || args["tls-cert-sha256"]);
+    var insecure = is_on(args.insecure) || is_on(args.allowinsecure) || has_pin;
+
+    var out = [
+        "hysteria2=" + addr,
+        "password=" + pass
+    ];
+
+    if (sni) out.push("tls-host=" + sni);
+    out.push("tls-verification=" + (insecure ? "false" : "true"));
+
+    var dl_raw = args["download-bandwidth"] || args.downmbps || "";
+    var dl_num = parseInt(dl_raw, 10);
+    if (!isNaN(dl_num) && dl_num > 0) {
+        out.push("download-bandwidth=" + dl_num);
+    }
+
+    var obfs_type = String(args.obfs || "").toLowerCase();
+    var obfs_pwd = String(args["obfs-password"] || args.obfs_password || "").replace(/[\r\n,]/g, "");
+    var gecko_pwd = String(args["gecko-password"] || (obfs_type === "gecko" ? obfs_pwd : "")).replace(/[\r\n,]/g, "");
+    var salamander_pwd = String(args["salamander-password"] || (obfs_type === "salamander" ? obfs_pwd : "")).replace(/[\r\n,]/g, "");
+
+    if (gecko_pwd.length >= 4) {
+        out.push("gecko-password=" + gecko_pwd);
+    } else if (salamander_pwd.length >= 4) {
+        out.push("salamander-password=" + salamander_pwd);
+    }
+
+    var hopping = String(args["port-hopping"] || args.mport || "").replace(/\s+/g, "");
+    if (hopping && /^[0-9,\-]+$/.test(hopping)) {
+        out.push("port-hopping=" + hopping);
+        var interval_raw = args["port-hopping-interval"] || "";
+        var interval_num = parseInt(interval_raw, 10);
+        if (!isNaN(interval_num) && interval_num >= 5 && interval_num <= 3600) {
+            out.push("port-hopping-interval=" + interval_num);
+        }
+    }
+
+    out.push("udp-relay=true", "tag=" + tag);
+    return out.join(", ");
+}
+
 function http(body, use_tls) {
     var uri = parse_uri(body);
     if (!uri.has_at) return "";
@@ -605,17 +664,19 @@ function to_qx(uri) {
 
     try {
         switch (scheme) {
-            case "ss":     return ss(body);
-            case "ssr":    return ssr(body);
-            case "vmess":  return vmess(body);
-            case "vless":  return vless(body);
-            case "trojan": return trojan(body);
-            case "anytls": return anytls(body);
-            case "http":   return http(body, false);
-            case "https":  return http(body, true);
-            case "socks":  return socks(body, false);
-            case "ssocks": return socks(body, true);
-            default:       return "";
+            case "ss":        return ss(body);
+            case "ssr":       return ssr(body);
+            case "vmess":     return vmess(body);
+            case "vless":     return vless(body);
+            case "trojan":    return trojan(body);
+            case "anytls":    return anytls(body);
+            case "hysteria2":
+            case "hy2":       return hysteria2(body);
+            case "http":      return http(body, false);
+            case "https":     return http(body, true);
+            case "socks":     return socks(body, false);
+            case "ssocks":    return socks(body, true);
+            default:          return "";
         }
     } catch (err) {
         return "";
@@ -626,8 +687,8 @@ function load_nodes(text) {
     var body = String(text || "").trim();
     if (!body) return [];
 
-    var qx_re = /^(shadowsocks|vmess|vless|trojan|http|socks5|anytls)=/i;
-    var uri_re = /^(ss|ssr|vmess|vless|trojan|anytls|http|https|socks|ssocks):\/\//i;
+    var qx_re = /^(shadowsocks|vmess|vless|trojan|http|socks5|anytls|hysteria2)=/i;
+    var uri_re = /^(ss|ssr|vmess|vless|trojan|anytls|hysteria2|hy2|http|https|socks|ssocks):\/\//i;
     var lines = body.split(/\r?\n/);
     var has_plain = lines.some(function (line) {
         var t = line.trim();
@@ -684,7 +745,7 @@ if (should_retry_ua) {
     }
 
     var pool = load_nodes(raw_data), out_list = [];
-    var qx_re = /^(shadowsocks|vmess|vless|trojan|http|socks5|anytls)=/i;
+    var qx_re = /^(shadowsocks|vmess|vless|trojan|http|socks5|anytls|hysteria2)=/i;
     var fix_eq_re = /^([a-z0-9]+)\s*=\s*/i;
     var get_tag_re = /(?:^|,\s*)tag\s*=\s*([^,]*)/i;
     var set_tag_re = /((?:^|,\s*)tag\s*=\s*)([^,]*)/i;
