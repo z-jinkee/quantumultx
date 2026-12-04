@@ -2,51 +2,50 @@ var url = $request.url;
 var body = $response.body;
 
 if (/^https:\/\/bd-api\.kuwo\.cn\/api\/play\/music\/v2\/checkRight/i.test(url)) {
-    var chec = JSON.parse(body);
-    var obj  = {
+    var obj = JSON.parse(body);
+    var che = {
         code: 200,
         msg: "success",
-        reqId: chec.reqId,
+        reqId: obj.reqId,
         data: {
             status: 7
         },
         profileId: "site",
         curTime: Date.now()
     };
-
-    body = JSON.stringify(obj);
-    $done({ body });
+    $done({ body: JSON.stringify(che) });
 
 } else if (/^https:\/\/bd-api\.kuwo\.cn\/api\/play\/music\/v2\/audioUrl/i.test(url)) {
-    var audi = JSON.parse(body);
-    var musicid = url.match(/[?&]musicId=([^&]+)/i)[1];
+    var obj = JSON.parse(body);
+    var MusicID = (url.match(/[?&]musicId=([^&]+)/i) || [])[1];
 
-    var api1 = "https://mobi.kuwo.cn/mobi.s?f=web&source=kwplayer_ar_5.1.0.0_B_jiakong_vh.apk&type=convert_url_with_sign&br=2000kflac&format=mp3&user=" + Math.floor(Math.random() * 90000000 + 10000000) + "&rid=" + musicid;
-    var api2 = "https://mobi.kuwo.cn/mobi.s?f=web&source=kwplayerhd_ar_6.1.0.0_tianbao_T1A_qirui.apk&type=convert_url_with_sign&br=2000kflac&format=mp3&user=" + Math.floor(Math.random() * 90000000 + 10000000) + "&rid=" + musicid;
+    var API1 = "https://mobi.kuwo.cn/mobi.s?f=web&source=kwplayer_ar_5.1.0.0_B_jiakong_vh.apk&type=convert_url_with_sign&br=2000kflac&format=mp3&user=" + Math.floor(Math.random() * 90000000 + 10000000) + "&rid=" + MusicID;
+    var API2 = "https://mobi.kuwo.cn/mobi.s?f=web&source=kwplayerhd_ar_6.1.0.0_tianbao_T1A_qirui.apk&type=convert_url_with_sign&br=2000kflac&format=mp3&user=" + Math.floor(Math.random() * 90000000 + 10000000) + "&rid=" + MusicID;
 
-    $task.fetch({
-        url: api1,
-        method: "GET"
-    }).then(response => {
-        var mobi = JSON.parse(response.body);
-
-        if (!mobi || !mobi.data || mobi.data.duration < 15) {
-            throw new Error("切换地址");
+    function fetch(Auto) {
+        return $task.fetch({ url: Auto, method: "GET" }).then(res => {
+            if (!res || !res.body) return null;
+            try {
+                return JSON.parse(res.body);
+            } catch (e) {
+                return null;
+            }
+        }, () => null);
+    }
+    fetch(API1).then(mobi => {
+        if (mobi && mobi.data && Number(mobi.data.duration) >= 15) {
+            return mobi;
         }
-
-        return mobi;
-    }).catch(() => {
-        return $task.fetch({
-            url: api2,
-            method: "GET"
-        }).then(response => {
-            return JSON.parse(response.body);
-        });
+        return fetch(API2);
     }).then(mobi => {
-        var obj  = {
+        if (!mobi || !mobi.data) {
+            $done({ body });
+            return;
+        }
+        var kuwo = {
             code: 200,
             msg: "success",
-            reqId: audi.reqId,
+            reqId: obj.reqId,
             data: {
                 audioUrl: mobi.data.url,
                 format: mobi.data.format,
@@ -59,10 +58,7 @@ if (/^https:\/\/bd-api\.kuwo\.cn\/api\/play\/music\/v2\/checkRight/i.test(url)) 
             profileId: "site",
             curTime: Date.now()
         };
-
-        $done({ body: JSON.stringify(obj) });
-    }).catch(() => {
-        $done({ body });
+        $done({ body: JSON.stringify(kuwo) });
     });
 
 } else if (/^https:\/\/bd-api\.kuwo\.cn\/api\/(ucenter\/users\/pub|ucenter\/users\/login)/i.test(url)) {
@@ -71,7 +67,6 @@ if (/^https:\/\/bd-api\.kuwo\.cn\/api\/play\/music\/v2\/checkRight/i.test(url)) 
     if (obj.data) {
         if (obj.data.userInfo) {
             var userInfo = obj.data.userInfo;
-
             userInfo.authType = 7;
             userInfo.isVip = 1;
             userInfo.vipType = 1;
@@ -80,7 +75,6 @@ if (/^https:\/\/bd-api\.kuwo\.cn\/api\/play\/music\/v2\/checkRight/i.test(url)) 
 
         if (obj.data.payInfo) {
             var payInfo = obj.data.payInfo;
-
             payInfo.isVip = 1;
             payInfo.isVipBoolean = true;
             payInfo.isSigned = 1;
@@ -109,8 +103,7 @@ if (/^https:\/\/bd-api\.kuwo\.cn\/api\/play\/music\/v2\/checkRight/i.test(url)) 
         }
     }
 
-    body = JSON.stringify(obj);
-    $done({ body });
+    $done({ body: JSON.stringify(obj) });
 
 } else {
     $done({ body });
