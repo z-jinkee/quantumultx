@@ -3,7 +3,7 @@
 hostname = us.l.qq.com,bd-api.kuwo.cn
 
 ^http:\/\/log\.kuwo\.cn\/music\.yl\?encv=1 url reject-dict
-^https:\/\/bd-api\.kuwo\.cn\/api\/(?:advert\/earning\/app\/config|service\/collect|service\/conf\/all|service\/global\/config\/vipEnter|pay\/vip\/lowPriceText|service\/banner|advert\/free\/config) url reject-dict
+^https:\/\/bd-api\.kuwo\.cn\/api\/(?:advert\/earning\/app\/config|service\/collect|service\/conf\/all|service\/global\/config\/vipEnter|pay\/vip\/lowPriceText|service\/banner|advert\/free\/config|popup) url reject-dict
 ^https:\/\/us\.l\.qq\.com\/exapp url jsonjq-response-body .data[].list[].img=""|.data[].list[].img2=""|.data[].list[].video=""|.data[].list[].corporate_logo=""|.data[].list[].app_download_info.applogo=""|.data[].list[].ext.applogo=""|.data[].list[].ext.applogo512=""|.data[].list[].ext.alist["2025"].aid.iconurl=""|.data[].list[].floating_zone.image_url=""
 ^https:\/\/bd-api\.kuwo\.cn\/api\/search\/topic\/word\/list url jsonjq-response-body .data.hotWord|=.[10:]|.data|=del(.kingKong,.searchFind,.hotTopic)
 ^https:\/\/bd-api\.kuwo\.cn\/api\/play\/sound\/effect\/list url jsonjq-response-body .data.list[]|=(.vipType="free"|.audition=0|.url=""|del(.auditionMusic))
