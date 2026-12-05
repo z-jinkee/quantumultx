@@ -818,7 +818,7 @@ if (should_retry_ua) {
     if (need_note && (keep_arg || drop_arg)) {
         var kept_count = keep_arg ? keep_ok : drop_ok;
         var dropped_count = keep_arg ? (drop_arg ? drop_skip : keep_skip) : drop_skip;
-        notify("节点筛选⇣", "已保留" + kept_count + "个节点 ➟ 已排除" + dropped_count + "个节点");
+        notify("节点筛选", "已保留" + kept_count + "个节点 ➟ 已排除" + dropped_count + "个节点");
     }
 
     $done({ content: out_list.join("\n") });
